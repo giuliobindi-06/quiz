@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Il Sacro Circolo di Castelmuzio</title>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ffcc00;
+            --secondary: #8b0000;
+            --bg: #1a1a1a;
+            --text: #f0f0f0;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 600px;
+            background: #2a2a2a;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 3px solid var(--primary);
+            text-align: center;
+        }
+
+        h1, h2 {
+            font-family: 'MedievalSharp', cursive;
+            color: var(--primary);
+        }
+
+        .hidden { display: none; }
+
+        .btn {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            margin: 10px;
+            display: block;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            background: #ffe066;
+        }
+
+        #timer-box {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ff4444;
+            margin-bottom: 20px;
+            border: 2px solid #ff4444;
+            padding: 10px;
+            display: inline-block;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            line-height: 80px;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            font-style: italic;
+        }
+
+        .fail-screen { color: #ff4444; }
+        .win-screen { color: #00ff00; }
+
+        .meme-img {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="intro-screen">
+        <h1>Benvenuto Viandante</h1>
+        <p>Ti trovi alle porte del sacro Circolo di Castelmuzio. Solo i veri eletti possono varcare la soglia senza essere esiliati a Petroio.</p>
+        <p><i>Hai 1 minuto e 4 secondi per ogni quesito. Non fallire.</i></p>
+        <button class="btn" onclick="startGame()">INIZIA LA PROVA</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div id="timer-box">64</div>
+        <div id="question-number" style="color: var(--primary); margin-bottom: 10px;"></div>
+        <div class="question-text" id="question-text"></div>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h1 id="result-title"></h1>
+        <p id="result-text" style="font-size: 1.5rem; font-weight: bold;"></p>
+        <button class="btn" onclick="location.reload()">RIPROVA IL CAMMINO</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "C'era una volta, tra le mura intrise di fumo, un essere leggendario... Chi è il più sudicio del sacro circolo?",
+            options: ["Mea", "Jack", "Checco", "Jacopo"],
+            correct: 1
+        },
+        {
+            q: "Nelle antiche pergamene è scritto di un'entità mistica che precede l'uno. Chi è il Numero 0?",
+            options: ["Giulio", "Checco", "Save", "Ame"],
+            correct: 1
+        },
+        {
+            q: "Quando il sole tramonta e il vino scorre, chi è che cerca l'abbraccio della terra stando perennemente in pendenza?",
+            options: ["Yuri", "Muka", "Gigi", "Alessione"],
+            correct: 2
+        },
+        {
+            q: "Chi osserva i precetti più antichi e rigorosi, ergendosi come il più ebreo ortodosso della valle?",
+            options: ["Yuri", "Giuditta", "Mea", "Signor G"],
+            correct: 2
+        },
+        {
+            q: "Un viandante senza meta vaga tra i tavoli elemosinando un sorriso (o un negroni). Chi è il barbone del circolo?",
+            options: ["Mea", "Giulio", "Ame", "Signor G"],
+            correct: 3
+        },
+        {
+            q: "La leggenda narra di un uomo condannato a non trovar mai ristoro alla propria mensa. Chi non riesce mai a mangiare a casa?",
+            options: ["Signor G", "Checco", "Jacopo", "Save"],
+            correct: 2
+        },
+        {
+            q: "Nelle ore più buie del confessionale, a chi batte forte il cuore per il sacro Don Sergio?",
+            options: ["Ame", "Signor G", "Giulio Apollo", "Yuri"],
+            correct: 3
+        },
+        {
+            q: "Chi è il saggio che scruta dove gli altri temono di guardare? Chi è l'esperto in prostate?",
+            options: ["Il Bene", "Gabriel", "Yuri", "Alessione"],
+            correct: 0
+        },
+        {
+            q: "Colui che tutto progetta e tutto distrugge con la forza del pensiero... Chi è l'Architetto?",
+            options: ["Mariastella", "Saverio", "Alessione", "Jack"],
+            correct: 3
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let timeLeft = 64;
+    let timerInterval;
+
+    function startGame() {
+        document.getElementById('intro-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function startTimer() {
+        timeLeft = 64;
+        document.getElementById('timer-box').innerText = timeLeft;
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer-box').innerText = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                gameOverPetroio();
+            }
+        }, 1000);
+    }
+
+    function showQuestion() {
+        startTimer();
+        const q = questions[currentQuestionIndex];
+        document.getElementById('question-number').innerText = `Enigma ${currentQuestionIndex + 1} di ${questions.length}`;
+        document.getElementById('question-text').innerText = q.q;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(index) {
+        if (index === questions[currentQuestionIndex].correct) {
+            score++;
+        }
+
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function gameOverPetroio() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('result-title').innerText = "ESILIATO!";
+        document.getElementById('result-title').className = "fail-screen";
+        document.getElementById('result-text').innerText = "Sei petroiano, mi dispiace.";
+    }
+
+    function showResult() {
+        clearInterval(timerInterval);
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        
+        const title = document.getElementById('result-title');
+        const text = document.getElementById('result-text');
+
+        if (score === questions.length) {
+            title.innerText = "GLORIA A TE!";
+            title.className = "win-screen";
+            text.innerText = "Siete il prescelto del Circolo... SEI UN GLANDE!";
+        } else {
+            title.innerText = "NON ABBASTANZA...";
+            text.innerText = `Hai totalizzato ${score}/${questions.length}. Ma solo chi le sa tutte evita l'onta del petroiano.`;
+        }
+    }
+</script>
+
+</body>
+</html>
